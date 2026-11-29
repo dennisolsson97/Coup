@@ -13,12 +13,14 @@ public class GameMenu {
     Preparer preparer;
     Viewer viewer;
     InputReader inputReader;
+    Validator validator;
 
-    public GameMenu(Game game, Preparer preparer, Viewer viewer, InputReader inputReader) {
+    public GameMenu(Game game, Preparer preparer, Viewer viewer, InputReader inputReader, Validator validator) {
         this.game = game;
         this.preparer = preparer;
         this.viewer = viewer;
         this.inputReader = inputReader;
+        this.validator = validator;
     }
 
     public void doPreparations() {
@@ -43,24 +45,18 @@ public class GameMenu {
         while (selectedCharacters.size() < numberOfCharacters) {
             System.out.println("Choose 1 of the following characters by typing it's characternumber:");
             characters.forEach(System.out::println);
+            List<Integer> characterNumbers = characters.stream()
+                    .map(c -> c.getCharacterNumber())
+                    .collect(Collectors.toList());
 
-            System.out.print("choice:");
-            int choice = inputReader.readNextInt();
-
-            if (characters.stream().filter(c -> c.getCharacterNumber() == choice).count() == 1) {
-                CoupCharacter selectedCharacter = characters
-                        .stream()
-                        .filter(c -> c.getCharacterNumber() == choice)
-                        .collect(Collectors.toList())
-                        .get(0);
-                selectedCharacters.add(selectedCharacter);
-                characters.remove(selectedCharacter);
-            }
-
-            else {
-                System.out.println("Wrong, type again!");
-                gameContinue();
-            }
+            int choice = readValidNumber(characterNumbers);
+            CoupCharacter selectedCharacter = characters
+                    .stream()
+                    .filter(c -> c.getCharacterNumber() == choice)
+                    .collect(Collectors.toList())
+                    .get(0);
+            selectedCharacters.add(selectedCharacter);
+            characters.remove(selectedCharacter);
         }
         return selectedCharacters;
     }
@@ -178,14 +174,13 @@ public class GameMenu {
 
     private void showMainMenu(Player p) {
         boolean loop = true;
+        List<String> availableCharacters = game.getAvailableStatements(p, game.getCharacterNames(p));
+        List<String> availableBluffs = game.getAvailableStatements(p, game.getOtherCharacters(p));
 
         while (loop) {
-            List<String> availableCharacters = game.getAvailableStatements(p, game.getCharacterNames(p));
-            List<String> availableBluffs = game.getAvailableStatements(p, game.getOtherCharacters(p));
             viewer.viewInformation(p, availableCharacters, availableBluffs);
             System.out.println("It's your turn " + p.getName() + ", choose one of the above options!");
-            System.out.print("choice:");
-            int choice = inputReader.readNextInt();
+            int choice = readValidNumber(1, 5);
 
             switch (choice) {
                 case 1:
@@ -238,9 +233,6 @@ public class GameMenu {
                         loop = false;
                     }
                     break;
-
-                default:
-                    System.out.println("Wrong, type again!");
             }
         }
     }
@@ -262,20 +254,10 @@ public class GameMenu {
     }
 
     private String selectStatement(List<String> statements) {
-        while (true) {
-            viewer.viewStatements(statements);
-            System.out.println("Choose statement by typing number in front of it!");
-            System.out.print("choice:");
-            int choice = inputReader.readNextInt();
-
-            if ((choice - 1) >= statements.size()) {
-                System.out.println("Wrong, type again!");
-                gameContinue();
-            }
-
-            else
-                return statements.get(choice - 1);
-        }
+        viewer.viewStatements(statements);
+        System.out.println("Choose statement by typing the number in front of it!");
+        int choice = readValidNumber(1, statements.size());
+        return statements.get(choice - 1);
     }
 
     private boolean isOwnCharacterAvailable(List<String> ownCharacters) {
@@ -588,23 +570,11 @@ public class GameMenu {
     }
 
     private boolean answerQuestion() {
-        while (true) {
-            System.out.println("1.Yes");
-            System.out.println("2.No");
-            System.out.print("answer:");
-            int answer = inputReader.readNextInt();
-
-            switch (answer) {
-                case 1:
-                    return true;
-
-                case 2:
-                    return false;
-
-                default:
-                    System.out.println("Wrong, type again!");
-            }
-        }
+        System.out.println("1.Yes");
+        System.out.println("2.No");
+        System.out.print("answer:");
+        int answer = readValidNumber(1, 2);
+        return answer == 1;
     }
 
     private void launchCoup(Player p) {
@@ -662,24 +632,38 @@ public class GameMenu {
     }
 
     private Player selectOpponent(List<Player> selectableOpponents) {
+        viewer.viewOpponents(selectableOpponents);
+        System.out.println("Choose one opponent by typing his/her player-number:");
+        List<Integer> playerNumbers = selectableOpponents.stream()
+                .map(p -> p.getPlayerNumber())
+                .collect(Collectors.toList());
+        int choice = readValidNumber(playerNumbers);
+        return selectableOpponents
+                .stream()
+                .filter(o -> o.getPlayerNumber() == choice)
+                .collect(Collectors.toList())
+                .get(0);
+    }
+
+    private int readValidNumber(int minValue, int maxValue) {
         while (true) {
-            viewer.viewOpponents(selectableOpponents);
-            System.out.println("Choose one opponent by typing his/her player-number:");
             System.out.print("choice:");
-            int choice = inputReader.readNextInt();
+            int number = inputReader.readNextInt();
+            if (validator.isValidNumber(number, minValue, maxValue))
+                return number;
+            else
+                System.out.println("Wrong, you have to type a number between " + minValue + "-" + maxValue);
+        }
+    }
 
-            if (selectableOpponents.stream().filter(o -> o.getPlayerNumber() == choice).count() == 0) {
-                System.out.println("Wrong, type again!");
-                gameContinue();
-            }
-
-            else {
-                return selectableOpponents
-                        .stream()
-                        .filter(o -> o.getPlayerNumber() == choice)
-                        .collect(Collectors.toList())
-                        .get(0);
-            }
+    private int readValidNumber(List<Integer> numbers) {
+        while (true) {
+            System.out.print("choice:");
+            int number = inputReader.readNextInt();
+            if (validator.isValidNumber(numbers, number))
+                return number;
+            else
+                System.out.println("Wrong, none of the options have that number.");
         }
     }
 
