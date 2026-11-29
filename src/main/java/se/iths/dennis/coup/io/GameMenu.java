@@ -26,6 +26,13 @@ public class GameMenu {
     public void doPreparations() {
         preparer.createNewPlayers();
         decideGameType();
+        for (int i = 0; i < game.getAllPlayers().size(); i++) {
+            viewer.viewInstruction(game.getAllPlayers().get(i));
+            inputReader.readNextLine();
+            viewer.viewCharacters(game.getAllPlayers().get(i));
+            inputReader.readNextLine();
+            viewer.clearScreen();
+        }
         playGame();
     }
 
@@ -35,8 +42,6 @@ public class GameMenu {
 
         else
             preparer.prepareNormalGame();
-
-        viewer.viewCharacters();
     }
 
     private List<CoupCharacter> selectCharacters(int numberOfCharacters, List<CoupCharacter> characters) {
@@ -87,7 +92,7 @@ public class GameMenu {
             System.out.println("Finally you got this random character: " + randomCharacters.get(0).getName());
             System.out.println("press Enter!");
             inputReader.readNextLine();
-            makeSpace();
+            viewer.clearScreen();
         }
     }
 
@@ -106,7 +111,7 @@ public class GameMenu {
                     startTurn(p);
                 }
 
-                makeSpace();
+                viewer.clearScreen();
             }
         }
         startNewGame();
@@ -116,7 +121,7 @@ public class GameMenu {
         System.out.println("It's the turn of " + p.getName() + ", make sure the right person has the " +
                 "computer and then press Enter!");
         inputReader.readNextLine();
-        makeSpace();
+        viewer.clearScreen();
 
         if (game.isCoupMandatory(p)) {
             System.out.println("Alright " + p.getName() + " since you have "
@@ -190,37 +195,37 @@ public class GameMenu {
                     } else {
                         System.out.println("The treasury is empty so you can't do Income!");
                         gameContinue();
-                        makeSpace();
+                        viewer.clearScreen();
                     }
                     break;
 
                 case 2:
                     if (game.isForeignAidAvailable()) {
-                        makeSpace();
+                        viewer.clearScreen();
                         attemptForeignAid(p);
                         loop = false;
                     } else {
                         System.out.println("The treasury has less than 2 coins so you can't do Foreign Aid!");
                         gameContinue();
-                        makeSpace();
+                        viewer.clearScreen();
                     }
                     break;
 
                 case 3:
                     if (game.isCoupAvailable(p)) {
-                        makeSpace();
+                        viewer.clearScreen();
                         launchCoup(p);
                         loop = false;
                     } else {
                         System.out.println("You need at least 7 coins to launch a Coup!");
                         gameContinue();
-                        makeSpace();
+                        viewer.clearScreen();
                     }
                     break;
 
                 case 4:
                     if (isOwnCharacterAvailable(availableCharacters)) {
-                        makeSpace();
+                        viewer.clearScreen();
                         useCharacter(p, getStatement(availableCharacters));
                         loop = false;
                     }
@@ -228,7 +233,7 @@ public class GameMenu {
 
                 case 5:
                     if (isBluffAvailable(availableBluffs)) {
-                        makeSpace();
+                        viewer.clearScreen();
                         useCharacter(p, getStatement(availableBluffs));
                         loop = false;
                     }
@@ -242,7 +247,7 @@ public class GameMenu {
             return true;
         System.out.println("You can't bluff this turn.");
         gameContinue();
-        makeSpace();
+        viewer.clearScreen();
         return false;
     }
 
@@ -265,7 +270,7 @@ public class GameMenu {
             return true;
         System.out.println("You can't use an own character at the moment.");
         gameContinue();
-        makeSpace();
+        viewer.clearScreen();
         return false;
     }
 
@@ -300,7 +305,7 @@ public class GameMenu {
         if (game.verifyStatement(p, "Assassin")) {
             System.out.println("Let's identify the opponent who challenged you:");
             Player challenger = getActiveOpponent(p);
-            makeSpace();
+            viewer.clearScreen();
 
             if (challenger.equals(opponent)) {
                 handOverComputer(p, challenger);
@@ -336,7 +341,7 @@ public class GameMenu {
     }
 
     private void challengeContessa(Player p, Player opponent) {
-        makeSpace();
+        viewer.clearScreen();
         handOverComputer(p, opponent);
 
         if (game.verifyStatement(opponent, "Contessa")) {
@@ -366,7 +371,7 @@ public class GameMenu {
         if (game.verifyStatement(p, "Captain")) {
             System.out.println("Let's identify the opponent who challenged you:");
             Player challenger = getActiveOpponent(p);
-            makeSpace();
+            viewer.clearScreen();
 
             if (challenger.equals(opponent)) {
                 if (game.isStealNecessary(opponent))
@@ -401,7 +406,7 @@ public class GameMenu {
     }
 
     private void challengeStealBlocker(Player p, Player opponent) {
-        makeSpace();
+        viewer.clearScreen();
         handOverComputer(p, opponent);
         System.out.println("Did you claim Ambassador or Captain?");
         String statement = selectStatement(Arrays.asList("Ambassador", "Captain"));
@@ -444,7 +449,7 @@ public class GameMenu {
         if (game.verifyStatement(challengedPlayer, "Ambassador")) {
             System.out.println("Let's identify the opponent who challenged you:");
             Player challenger = getActiveOpponent(challengedPlayer);
-            makeSpace();
+            viewer.clearScreen();
             exposeTrueStatement(challengedPlayer, challenger, "Ambassador");
             if (game.getRemainingPlayers().size() > 1)
                 exchange(challengedPlayer);
@@ -484,7 +489,7 @@ public class GameMenu {
         if (game.verifyStatement(challengedPlayer, "Duke")) {
             System.out.println("Let's identify the opponent who challenged you:");
             Player challenger = getActiveOpponent(challengedPlayer);
-            makeSpace();
+            viewer.clearScreen();
             exposeTrueStatement(challengedPlayer, challenger, "Duke");
             if (game.getRemainingPlayers().size() > 1)
                 game.tax(challengedPlayer);
@@ -517,7 +522,7 @@ public class GameMenu {
             if (game.verifyStatement(challengedPlayer, "Duke")) {
                 System.out.println("Let's identify the opponent who challenged you:");
                 Player challenger = getActiveOpponent(challengedPlayer);
-                makeSpace();
+                viewer.clearScreen();
                 exposeTrueStatement(challengedPlayer, challenger, "Duke");
             }
 
@@ -535,7 +540,7 @@ public class GameMenu {
                 statement + " so you will now lose influence!");
         gameContinue();
         loseInfluence(challenger, 1);
-        makeSpace();
+        viewer.clearScreen();
 
         if (game.getRemainingPlayers().size() > 1) {
             handOverComputer(challenger, challengedPlayer);
@@ -559,7 +564,7 @@ public class GameMenu {
         System.out.println("Alright " + challengedPlayer.getName() + " your new character is: " +
                 challengedPlayer.getCharacters().get(1).getName());
         gameContinue();
-        makeSpace();
+        viewer.clearScreen();
     }
 
     private void handOverComputer(Player p, Player receiver) {
@@ -664,12 +669,6 @@ public class GameMenu {
                 return number;
             else
                 System.out.println("Wrong, none of the options have that number.");
-        }
-    }
-
-    private void makeSpace() {
-        for (int i = 0; i < 40; i++) {
-            System.out.println();
         }
     }
 }
