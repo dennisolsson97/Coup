@@ -12,10 +12,20 @@ public class Viewer {
         this.game = game;
     }
 
-    public void viewInstruction(Player p) {
-        System.out.println("Alright " + p.getName() +
-                " make sure that your opponents/opponent"
-                + " don't look at the screen and then press Enter");
+    public void viewInstruction(String instruction) {
+        System.out.println(instruction);
+    }
+
+    public void viewExpectedInput(String instruction) {
+        System.out.print(instruction);
+    }
+
+    public void viewQuestion(String question) {
+        System.out.println(question);
+    }
+
+    public void viewEndPhrase() {
+        System.out.println("Alright see you next time!");
     }
 
     public void viewCharacters(Player p) {

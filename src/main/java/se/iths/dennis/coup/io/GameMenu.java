@@ -24,16 +24,35 @@ public class GameMenu {
     }
 
     public void doPreparations() {
-        preparer.createNewPlayers();
+        createNewPlayers();
         decideGameType();
-        for (int i = 0; i < game.getAllPlayers().size(); i++) {
-            viewer.viewInstruction(game.getAllPlayers().get(i));
+        showCharacters();
+        playGame();
+    }
+
+    private void createNewPlayers() {
+        viewer.viewExpectedInput("number of players:");
+        int numberOfPlayers = readValidNumber(2, 6);
+        viewer.viewInstruction("Now let all the players type their names!");
+        List<Player> allPlayers = new ArrayList<>();
+        for (int i = 0; i < numberOfPlayers; i++) {
+            viewer.viewExpectedInput("name of player number " + (i + 1) + ":");
+            String name = inputReader.readNextLine();
+            allPlayers.add(new Player(i + 1, name));
+        }
+        game.setAllPlayers(allPlayers);
+    }
+
+    private void showCharacters() {
+        for (Player p : game.getAllPlayers()) {
+            viewer.viewInstruction("Alright " + p.getName() +
+                " make sure that your opponents/opponent"
+                + " don't look at the screen and then press Enter");
             inputReader.readNextLine();
-            viewer.viewCharacters(game.getAllPlayers().get(i));
+            viewer.viewCharacters(p);
             inputReader.readNextLine();
             viewer.clearScreen();
         }
-        playGame();
     }
 
     private void decideGameType() {
@@ -145,12 +164,12 @@ public class GameMenu {
     }
 
     private void startNewGame() {
-        System.out.println("Do you want to start a new game?");
+        viewer.viewQuestion("Do you want to start a new game?");
         boolean answer = answerQuestion();
 
         if (answer) {
             game.resetGameBoard();
-            System.out.println("Do you want to play with the same players again? If not you will register number of" +
+            viewer.viewQuestion("Do you want to play with the same players again? If not you will register number of" +
                     " players and their names once again.");
             answer = answerQuestion();
 
@@ -166,14 +185,12 @@ public class GameMenu {
 
             else {
                 game.setAllPlayers(new ArrayList<>());
-                preparer.createNewPlayers();
-                decideGameType();
-                playGame();
+                doPreparations();
             }
         }
 
         else {
-            System.out.println("Alright see you next time!");
+            viewer.viewEndPhrase();
         }
     }
 
