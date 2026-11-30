@@ -3,6 +3,8 @@ package se.iths.dennis.coup.io;
 import se.iths.dennis.coup.game.CoupCharacter;
 import se.iths.dennis.coup.game.Game;
 import se.iths.dennis.coup.game.Player;
+import se.iths.dennis.coup.game.Preparer;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;

@@ -1,7 +1,4 @@
-package se.iths.dennis.coup.io;
-
-import se.iths.dennis.coup.game.Game;
-import se.iths.dennis.coup.game.Player;
+package se.iths.dennis.coup.game;
 
 public class Preparer {
     Game game;

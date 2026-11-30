@@ -1,9 +1,9 @@
 package se.iths.dennis.coup;
 
 import se.iths.dennis.coup.game.Game;
+import se.iths.dennis.coup.game.Preparer;
 import se.iths.dennis.coup.io.GameMenu;
 import se.iths.dennis.coup.io.InputReader;
-import se.iths.dennis.coup.io.Preparer;
 import se.iths.dennis.coup.io.Validator;
 import se.iths.dennis.coup.io.Viewer;
 
