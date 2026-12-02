@@ -81,6 +81,14 @@ public class Game {
         gameBoard.addCoins(7);
     }
 
+    public boolean isOwnCharacterAvailable(List<String> ownCharacters) {
+        return ownCharacters.size() > 0;
+    }
+
+    public boolean isBluffAvailable(List<String> otherCharacters) {
+        return otherCharacters.size() > 0;
+    }
+
     public void tax(Player p) {
         p.addCoins(3);
         gameBoard.removeCoins(3);

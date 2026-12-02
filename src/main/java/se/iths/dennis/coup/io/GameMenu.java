@@ -48,8 +48,8 @@ public class GameMenu {
     private void showCharacters() {
         for (Player p : game.getAllPlayers()) {
             viewer.viewInstruction("Alright " + p.getName() +
-                " make sure that your opponents/opponent"
-                + " don't look at the screen and then press Enter");
+                    " make sure that your opponents/opponent"
+                    + " don't look at the screen and then press Enter");
             inputReader.readNextLine();
             viewer.viewCharacters(p);
             inputReader.readNextLine();
@@ -94,7 +94,7 @@ public class GameMenu {
         preparer.dealCharacters(5);
 
         for (Player p : game.getAllPlayers()) {
-            System.out.println(p.getName() + " it's your turn to choose one of five characters. " +
+            System.out.println(p.getName() + " it's your turn to choose one of the five characters. " +
                     "Make sure that your opponent doesn't look at the screen and then press Enter!");
             inputReader.readNextLine();
 
@@ -243,31 +243,30 @@ public class GameMenu {
                     break;
 
                 case 4:
-                    if (isOwnCharacterAvailable(availableCharacters)) {
+                    if (game.isOwnCharacterAvailable(availableCharacters)) {
                         viewer.clearScreen();
                         useCharacter(p, getStatement(availableCharacters));
                         loop = false;
+                    } else {
+                        System.out.println("You can't use an own character at the moment.");
+                        gameContinue();
+                        viewer.clearScreen();
                     }
                     break;
 
                 case 5:
-                    if (isBluffAvailable(availableBluffs)) {
+                    if (game.isBluffAvailable(availableBluffs)) {
                         viewer.clearScreen();
                         useCharacter(p, getStatement(availableBluffs));
                         loop = false;
+                    } else {
+                        System.out.println("You can't bluff this turn.");
+                        gameContinue();
+                        viewer.clearScreen();
                     }
                     break;
             }
         }
-    }
-
-    private boolean isBluffAvailable(List<String> otherCharacters) {
-        if (otherCharacters.size() > 0)
-            return true;
-        System.out.println("You can't bluff this turn.");
-        gameContinue();
-        viewer.clearScreen();
-        return false;
     }
 
     private String getStatement(List<String> statements) {
@@ -282,15 +281,6 @@ public class GameMenu {
         System.out.println("Choose statement by typing the number in front of it!");
         int choice = readValidNumber(1, statements.size());
         return statements.get(choice - 1);
-    }
-
-    private boolean isOwnCharacterAvailable(List<String> ownCharacters) {
-        if (ownCharacters.size() > 0)
-            return true;
-        System.out.println("You can't use an own character at the moment.");
-        gameContinue();
-        viewer.clearScreen();
-        return false;
     }
 
     private void useCharacter(Player p, String statement) {
