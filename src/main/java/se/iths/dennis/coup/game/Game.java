@@ -247,7 +247,7 @@ public class Game {
 
     }
 
-    public int getNextPlayer(int i) {
+    public int getNextActivePlayerIndex(int i) {
         while (allPlayers.get(i).isOut()) {
             i++;
             if (i == allPlayers.size())

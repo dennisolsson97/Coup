@@ -121,7 +121,7 @@ public class GameMenu {
         boolean loop = true;
         while (loop) {
             for (int i = 0; i < game.getAllPlayers().size(); i++) {
-                Player p = game.getAllPlayers().get(i = game.getNextPlayer(i));
+                Player p = game.getAllPlayers().get(i = game.getNextActivePlayerIndex(i));
 
                 if (isGameOver(p)) {
                     loop = false;
