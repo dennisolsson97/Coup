@@ -33,9 +33,8 @@ public class GameMenu {
     }
 
     private void createNewPlayers() {
-        viewer.viewExpectedInput("number of players:");
         int numberOfPlayers = readValidNumber(2, 6);
-        viewer.viewInstruction("Now let all the players type their names!");
+        viewer.viewPhrase("Now let all the players type their names!");
         List<Player> allPlayers = new ArrayList<>();
         for (int i = 0; i < numberOfPlayers; i++) {
             viewer.viewExpectedInput("name of player number " + (i + 1) + ":");
@@ -47,7 +46,7 @@ public class GameMenu {
 
     private void showCharacters() {
         for (Player p : game.getAllPlayers()) {
-            viewer.viewInstruction("Alright " + p.getName() +
+            viewer.viewPhrase("Alright " + p.getName() +
                     " make sure that your opponents/opponent"
                     + " don't look at the screen and then press Enter");
             inputReader.readNextLine();
@@ -69,8 +68,8 @@ public class GameMenu {
         List<CoupCharacter> selectedCharacters = new ArrayList<>();
 
         while (selectedCharacters.size() < numberOfCharacters) {
-            System.out.println("Choose 1 of the following characters by typing it's characternumber:");
-            characters.forEach(System.out::println);
+            viewer.viewPhrase("Choose 1 of the following characters by typing it's characternumber:");
+            viewer.viewCharacters(characters);
             List<Integer> characterNumbers = characters.stream()
                     .map(c -> c.getCharacterNumber())
                     .collect(Collectors.toList());
@@ -88,31 +87,30 @@ public class GameMenu {
     }
 
     private void prepare2PlayersGame() {
-        game.getAllPlayers().get(0).addCoins(1);
-        game.getAllPlayers().get(1).addCoins(2);
-        game.getGameBoard().removeCoins(3);
-        preparer.dealCharacters(5);
+        preparer.dealCoinsFor2Players();
+        selectCharacterFromSet();
+        getRandomCharacterFromSet();
+    }
 
+    private void selectCharacterFromSet() {
         for (Player p : game.getAllPlayers()) {
-            System.out.println(p.getName() + " it's your turn to choose one of the five characters. " +
+            viewer.viewPhrase(p.getName() + " it's your turn to choose one of the five characters. " +
                     "Make sure that your opponent doesn't look at the screen and then press Enter!");
             inputReader.readNextLine();
+            String selectedCharacter = selectCharacter(game.getCharacterNames());
+            preparer.dealSelectedCharacterFromSet(p, selectedCharacter);
+            viewer.clearScreen();
+        }
+    }
 
-            List<CoupCharacter> selectedCharacters = selectCharacters(1, p.getCharacters());
-            p.getCharacters().add(selectedCharacters.get(0));
-            List<CoupCharacter> noneSelectedCharacters = p.getCharacters()
-                    .stream()
-                    .filter(c -> c.getCharacterNumber() != selectedCharacters.get(0).getCharacterNumber())
-                    .collect(Collectors.toList());
-
-            noneSelectedCharacters.forEach(c -> game.getGameBoard().getDiscardPile().add(c));
-            noneSelectedCharacters.forEach(c -> p.getCharacters().remove(c));
-
-            List<CoupCharacter> randomCharacters = game.getRandomCharacters(1);
-            p.getCharacters().add(randomCharacters.get(0));
-            System.out.println("Finally you got this random character: " + randomCharacters.get(0).getName());
-            System.out.println("press Enter!");
+    private void getRandomCharacterFromSet() {
+        for (Player p : game.getAllPlayers()) {
+            viewer.viewPhrase(p.getName() + " it's your turn to get a random character. " +
+                    "Make sure that your opponent doesn't look at the screen and then press Enter!");
             inputReader.readNextLine();
+            preparer.dealRandomCharacterFromSet(p);
+            viewer.viewPhrase("Finally you got this random character: " + p.getCharacters().get(1).getName());
+            gameContinue();
             viewer.clearScreen();
         }
     }
@@ -139,13 +137,13 @@ public class GameMenu {
     }
 
     private void startTurn(Player p) {
-        System.out.println("It's the turn of " + p.getName() + ", make sure the right person has the " +
+        viewer.viewPhrase("It's the turn of " + p.getName() + ", make sure the right person has the " +
                 "computer and then press Enter!");
         inputReader.readNextLine();
         viewer.clearScreen();
 
         if (game.isCoupMandatory(p)) {
-            System.out.println("Alright " + p.getName() + " since you have "
+            viewer.viewPhrase("Alright " + p.getName() + " since you have "
                     + p.getCoins() + " coins you " +
                     "have to launch a coup!");
             launchCoup(p);
@@ -158,7 +156,7 @@ public class GameMenu {
     private boolean isGameOver(Player p) {
         if (game.getRemainingPlayers().size() == 1) {
             p.setLatestWinner(true);
-            System.out.println("The game is over and the winner is " + p.getName());
+            viewer.viewPhrase("The game is over and the winner is " + p.getName());
             gameContinue();
             return true;
         }
@@ -166,12 +164,12 @@ public class GameMenu {
     }
 
     private void startNewGame() {
-        viewer.viewQuestion("Do you want to start a new game?");
+        viewer.viewPhrase("Do you want to start a new game?");
         boolean answer = answerQuestion();
 
         if (answer) {
             game.resetGameBoard();
-            viewer.viewQuestion("Do you want to play with the same players again? If not you will register number of" +
+            viewer.viewPhrase("Do you want to play with the same players again? If not you will register number of" +
                     " players and their names once again.");
             answer = answerQuestion();
 
@@ -192,7 +190,7 @@ public class GameMenu {
         }
 
         else {
-            viewer.viewEndPhrase();
+            viewer.viewPhrase("Alright, See you next time!");
         }
     }
 
@@ -203,7 +201,8 @@ public class GameMenu {
 
         while (loop) {
             viewer.viewInformation(p, availableCharacters, availableBluffs);
-            System.out.println("It's your turn " + p.getName() + ", choose one of the above options!");
+            viewer.viewOptions(Arrays.asList("Income", "Foreign Aid", "Coup", "Use own character", "Bluff"));
+            viewer.viewPhrase("It's your turn " + p.getName() + ", choose one of the above options!");
             int choice = readValidNumber(1, 5);
 
             switch (choice) {
@@ -212,7 +211,7 @@ public class GameMenu {
                         game.income(p);
                         loop = false;
                     } else {
-                        System.out.println("The treasury is empty so you can't do Income!");
+                        viewer.viewPhrase("The treasury is empty so you can't do Income!");
                         gameContinue();
                         viewer.clearScreen();
                     }
@@ -224,7 +223,7 @@ public class GameMenu {
                         attemptForeignAid(p);
                         loop = false;
                     } else {
-                        System.out.println("The treasury has less than 2 coins so you can't do Foreign Aid!");
+                        viewer.viewPhrase("The treasury has less than 2 coins so you can't do Foreign Aid!");
                         gameContinue();
                         viewer.clearScreen();
                     }
@@ -236,7 +235,7 @@ public class GameMenu {
                         launchCoup(p);
                         loop = false;
                     } else {
-                        System.out.println("You need at least 7 coins to launch a Coup!");
+                        viewer.viewPhrase("You need at least 7 coins to launch a Coup!");
                         gameContinue();
                         viewer.clearScreen();
                     }
@@ -248,7 +247,7 @@ public class GameMenu {
                         useCharacter(p, getStatement(availableCharacters));
                         loop = false;
                     } else {
-                        System.out.println("You can't use an own character at the moment.");
+                        viewer.viewPhrase("You can't use an own character this turn.");
                         gameContinue();
                         viewer.clearScreen();
                     }
@@ -260,7 +259,7 @@ public class GameMenu {
                         useCharacter(p, getStatement(availableBluffs));
                         loop = false;
                     } else {
-                        System.out.println("You can't bluff this turn.");
+                        viewer.viewPhrase("You can't bluff this turn.");
                         gameContinue();
                         viewer.clearScreen();
                     }
@@ -273,12 +272,12 @@ public class GameMenu {
         if (statements.size() == 1 || statements.size() == 2 &&
                 statements.get(0).equals(statements.get(1)))
             return statements.get(0);
-        return selectStatement(statements);
+        return selectCharacter(statements);
     }
 
-    private String selectStatement(List<String> statements) {
-        viewer.viewStatements(statements);
-        System.out.println("Choose statement by typing the number in front of it!");
+    private String selectCharacter(List<String> statements) {
+        viewer.viewOptions(statements);
+        viewer.viewPhrase("Choose character by typing the number in front of it!");
         int choice = readValidNumber(1, statements.size());
         return statements.get(choice - 1);
     }
@@ -300,8 +299,8 @@ public class GameMenu {
     private void claimAssassin(Player p) {
         game.assassinate(p);
         Player opponent = getActiveOpponent(p);
-        System.out.println("Now claim Assassin and that you want to Assassinate " + opponent.getName());
-        System.out.println("Does anyone challenge your statement? Please be honest, no cheating!");
+        viewer.viewPhrase("Now claim Assassin and that you want to Assassinate " + opponent.getName());
+        viewer.viewPhrase("Does anyone challenge your statement? Please be honest, no cheating!");
         boolean isChallenging = answerQuestion();
 
         if (isChallenging)
@@ -312,7 +311,7 @@ public class GameMenu {
 
     private void challengeAssassin(Player p, Player opponent) {
         if (game.verifyStatement(p, "Assassin")) {
-            System.out.println("Let's identify the opponent who challenged you:");
+            viewer.viewPhrase("Let's identify the opponent who challenged you:");
             Player challenger = getActiveOpponent(p);
             viewer.clearScreen();
 
@@ -332,7 +331,7 @@ public class GameMenu {
     }
 
     private void askForContessa(Player p, Player opponent) {
-        System.out.println("Does " + opponent.getName() + " claim Contessa to block the assassinate?");
+        viewer.viewPhrase("Does " + opponent.getName() + " claim Contessa to block the assassinate?");
         boolean isClaimingContessa = answerQuestion();
         if (isClaimingContessa)
             attemptAssassinateBlock(p, opponent);
@@ -343,7 +342,7 @@ public class GameMenu {
     }
 
     private void attemptAssassinateBlock(Player p, Player opponent) {
-        System.out.println("Does anyone challenge the statement of " + opponent.getName() + "?");
+        viewer.viewPhrase("Does anyone challenge the statement of " + opponent.getName() + "?");
         boolean isChallenging = answerQuestion();
         if (isChallenging)
             challengeContessa(p, opponent);
@@ -354,7 +353,7 @@ public class GameMenu {
         handOverComputer(p, opponent);
 
         if (game.verifyStatement(opponent, "Contessa")) {
-            System.out.println("Let's identify the opponent who challenged you:");
+            viewer.viewPhrase("Let's identify the opponent who challenged you:");
             Player challenger = getActiveOpponent(opponent);
             gameContinue();
             exposeTrueStatement(opponent, challenger, "Contessa");
@@ -366,8 +365,8 @@ public class GameMenu {
 
     private void claimCaptain(Player p) {
         Player opponent = getOpponentWithCoins(p);
-        System.out.println("Now claim Captain and that you want to steal from " + opponent.getName());
-        System.out.println("Does anyone challenge your statement? Please be honest, no cheating!");
+        viewer.viewPhrase("Now claim Captain and that you want to steal from " + opponent.getName());
+        viewer.viewPhrase("Does anyone challenge your statement? Please be honest, no cheating!");
         boolean isChallenging = answerQuestion();
 
         if (isChallenging)
@@ -378,7 +377,7 @@ public class GameMenu {
 
     private void challengeCaptain(Player p, Player opponent) {
         if (game.verifyStatement(p, "Captain")) {
-            System.out.println("Let's identify the opponent who challenged you:");
+            viewer.viewPhrase("Let's identify the opponent who challenged you:");
             Player challenger = getActiveOpponent(p);
             viewer.clearScreen();
 
@@ -399,7 +398,7 @@ public class GameMenu {
     }
 
     private void askForStealBlock(Player p, Player opponent) {
-        System.out.println("Does " + opponent.getName() + " claim Ambassador/Captain to block the steal?");
+        viewer.viewPhrase("Does " + opponent.getName() + " claim Ambassador/Captain to block the steal?");
         boolean isClaimingStealBlocker = answerQuestion();
         if (isClaimingStealBlocker)
             attemptStealBlock(p, opponent);
@@ -408,7 +407,7 @@ public class GameMenu {
     }
 
     private void attemptStealBlock(Player p, Player opponent) {
-        System.out.println("Does anyone challenge the statement of " + opponent.getName() + "?");
+        viewer.viewPhrase("Does anyone challenge the statement of " + opponent.getName() + "?");
         boolean isChallenging = answerQuestion();
         if (isChallenging)
             challengeStealBlocker(p, opponent);
@@ -417,11 +416,11 @@ public class GameMenu {
     private void challengeStealBlocker(Player p, Player opponent) {
         viewer.clearScreen();
         handOverComputer(p, opponent);
-        System.out.println("Did you claim Ambassador or Captain?");
-        String statement = selectStatement(Arrays.asList("Ambassador", "Captain"));
+        viewer.viewPhrase("Did you claim Ambassador or Captain?");
+        String statement = selectCharacter(Arrays.asList("Ambassador", "Captain"));
 
         if (game.verifyStatement(opponent, statement)) {
-            System.out.println("Let's identify the opponent who challenged you:");
+            viewer.viewPhrase("Let's identify the opponent who challenged you:");
             Player challenger = getActiveOpponent(opponent);
             gameContinue();
             exposeTrueStatement(opponent, challenger, statement);
@@ -444,8 +443,8 @@ public class GameMenu {
     }
 
     private void claimAmbassador(Player p) {
-        System.out.println("Now tell your opponents/opponent that you claim Ambassador and want to make Exchange!");
-        System.out.println("Does any opponent challenge your statement? Please be honest, no cheating!");
+        viewer.viewPhrase("Now tell your opponents/opponent that you claim Ambassador and want to make Exchange!");
+        viewer.viewPhrase("Does any opponent challenge your statement? Please be honest, no cheating!");
         boolean isChallenging = answerQuestion();
 
         if (isChallenging)
@@ -456,7 +455,7 @@ public class GameMenu {
 
     private void challengeAmbassador(Player challengedPlayer) {
         if (game.verifyStatement(challengedPlayer, "Ambassador")) {
-            System.out.println("Let's identify the opponent who challenged you:");
+            viewer.viewPhrase("Let's identify the opponent who challenged you:");
             Player challenger = getActiveOpponent(challengedPlayer);
             viewer.clearScreen();
             exposeTrueStatement(challengedPlayer, challenger, "Ambassador");
@@ -472,10 +471,10 @@ public class GameMenu {
         List<CoupCharacter> randomCharacters = game.getRandomCharacters(2);
         randomCharacters.forEach(c -> p.getCharacters().add(c));
 
-        System.out.println("Alright " + p.getName() + " you now have these 2 random characters added to your hand: "
+        viewer.viewPhrase("Alright " + p.getName() + " you now have these 2 random characters added to your hand: "
                 + randomCharacters.get(0).getName() + ", " + randomCharacters.get(1).getName());
 
-        System.out.println("Choose which 2 of your living characters you want to hand in to Court deck by typing"
+        viewer.viewPhrase("Choose which 2 of your living characters you want to hand in to Court deck by typing"
                 + " their characternumbers");
 
         List<CoupCharacter> selectedCharacters = selectCharacters(2, game.getLivingCharacters(p));
@@ -484,8 +483,8 @@ public class GameMenu {
     }
 
     private void claimDuke(Player p) {
-        System.out.println("Now tell your opponents/opponent that you claim Duke and want to make Tax!");
-        System.out.println("Does any opponent challenge your statement? Please be honest, no cheating!");
+        viewer.viewPhrase("Now tell your opponents/opponent that you claim Duke and want to make Tax!");
+        viewer.viewPhrase("Does any opponent challenge your statement? Please be honest, no cheating!");
         boolean isChallenging = answerQuestion();
 
         if (isChallenging)
@@ -496,7 +495,7 @@ public class GameMenu {
 
     private void challengeDuke(Player challengedPlayer) {
         if (game.verifyStatement(challengedPlayer, "Duke")) {
-            System.out.println("Let's identify the opponent who challenged you:");
+            viewer.viewPhrase("Let's identify the opponent who challenged you:");
             Player challenger = getActiveOpponent(challengedPlayer);
             viewer.clearScreen();
             exposeTrueStatement(challengedPlayer, challenger, "Duke");
@@ -509,8 +508,8 @@ public class GameMenu {
     }
 
     private void attemptForeignAid(Player p) {
-        System.out.println("Now tell your opponents/opponent that you want to make Foreign Aid!");
-        System.out.println("Does any opponent claim Duke to block your Foreign Aid? Please be honest, no cheating!");
+        viewer.viewPhrase("Now tell your opponents/opponent that you want to make Foreign Aid!");
+        viewer.viewPhrase("Does any opponent claim Duke to block your Foreign Aid? Please be honest, no cheating!");
         boolean isClaimingDuke = answerQuestion();
 
         if (isClaimingDuke)
@@ -520,16 +519,16 @@ public class GameMenu {
     }
 
     private void attemptForeignAidBlock(Player p) {
-        System.out.println("Does anyone challenge that opponent?");
+        viewer.viewPhrase("Does anyone challenge that opponent?");
         boolean isChallenging = answerQuestion();
 
         if (isChallenging) {
-            System.out.println("Let's see wich opponent claimed Duke:");
+            viewer.viewPhrase("Let's see wich opponent claimed Duke:");
             Player challengedPlayer = getActiveOpponent(p);
             handOverComputer(p, challengedPlayer);
 
             if (game.verifyStatement(challengedPlayer, "Duke")) {
-                System.out.println("Let's identify the opponent who challenged you:");
+                viewer.viewPhrase("Let's identify the opponent who challenged you:");
                 Player challenger = getActiveOpponent(challengedPlayer);
                 viewer.clearScreen();
                 exposeTrueStatement(challengedPlayer, challenger, "Duke");
@@ -545,7 +544,7 @@ public class GameMenu {
 
     private void exposeTrueStatement(Player challengedPlayer, Player challenger, String statement) {
         handOverComputer(challengedPlayer, challenger);
-        System.out.println("Well, " + challengedPlayer.getName() + " actually had " +
+        viewer.viewPhrase("Well, " + challengedPlayer.getName() + " actually had " +
                 statement + " so you will now lose influence!");
         gameContinue();
         loseInfluence(challenger, 1);
@@ -558,35 +557,34 @@ public class GameMenu {
     }
 
     private void exposeBluff(Player challengedPlayer) {
-        System.out.println("Well since you were bluffing " + challengedPlayer.getName() +
+        viewer.viewPhrase("Well since you were bluffing " + challengedPlayer.getName() +
                 ", you will now lose influence");
         gameContinue();
         loseInfluence(challengedPlayer, 1);
     }
 
     private void switchCharacters(Player challengedPlayer, String statement) {
-        System.out.println("Alright " + challengedPlayer.getName() + " you will" +
+        viewer.viewPhrase("Alright " + challengedPlayer.getName() + " you will" +
                 " now hand in your " + statement + " and get a new random character from" +
                 " the Court deck.");
         gameContinue();
         game.getNewCharacter(challengedPlayer, statement);
-        System.out.println("Alright " + challengedPlayer.getName() + " your new character is: " +
+        viewer.viewPhrase("Alright " + challengedPlayer.getName() + " your new character is: " +
                 challengedPlayer.getCharacters().get(1).getName());
         gameContinue();
         viewer.clearScreen();
     }
 
     private void handOverComputer(Player p, Player receiver) {
-        System.out.println("Alright " + p.getName() + ", now you will hand over the computer to "
+        viewer.viewPhrase("Alright " + p.getName() + ", now you will hand over the computer to "
                 + receiver.getName());
-        System.out.println("Hello " + receiver.getName());
+        viewer.viewPhrase("Hello " + receiver.getName());
         gameContinue();
     }
 
     private boolean answerQuestion() {
-        System.out.println("1.Yes");
-        System.out.println("2.No");
-        System.out.print("answer:");
+        viewer.viewOptions(Arrays.asList("Yes", "No"));
+        viewer.viewExpectedInput("answer:");
         int answer = readValidNumber(1, 2);
         return answer == 1;
     }
@@ -599,7 +597,7 @@ public class GameMenu {
     }
 
     private void gameContinue() {
-        System.out.println("Press Enter!");
+        viewer.viewPhrase("Press Enter!");
         inputReader.readNextLine();
     }
 
@@ -632,14 +630,14 @@ public class GameMenu {
             p.setOut(true);
             game.getGameBoard().addCoins(p.getCoins());
             p.removeCoins(p.getCoins());
-            System.out.println("You have lost both your characters " + p.getName()
+            viewer.viewPhrase("You have lost both your characters " + p.getName()
                     + " and are now out of the game!");
             gameContinue();
         }
     }
 
     private void selectSacrifice(Player p, List<CoupCharacter> livingCharacters) {
-        System.out.println("Since you got 2 different characters that are alive you can choose wich one of them " +
+        viewer.viewPhrase("Since you got 2 different characters that are alive you can choose wich one of them " +
                 "you want to sacrifice.");
         CoupCharacter selectedCharacter = selectCharacters(1, livingCharacters).get(0);
         game.executeCharacter(p, selectedCharacter);
@@ -647,7 +645,7 @@ public class GameMenu {
 
     private Player selectOpponent(List<Player> selectableOpponents) {
         viewer.viewOpponents(selectableOpponents);
-        System.out.println("Choose one opponent by typing his/her player-number:");
+        viewer.viewPhrase("Choose one opponent by typing his/her player-number:");
         List<Integer> playerNumbers = selectableOpponents.stream()
                 .map(p -> p.getPlayerNumber())
                 .collect(Collectors.toList());
@@ -661,23 +659,23 @@ public class GameMenu {
 
     private int readValidNumber(int minValue, int maxValue) {
         while (true) {
-            System.out.print("choice:");
+            viewer.viewExpectedInput("choice:");
             int number = inputReader.readNextInt();
             if (validator.isValidNumber(number, minValue, maxValue))
                 return number;
             else
-                System.out.println("Wrong, you have to type a number between " + minValue + "-" + maxValue);
+                viewer.viewPhrase("Wrong, you have to type a number between " + minValue + "-" + maxValue);
         }
     }
 
     private int readValidNumber(List<Integer> numbers) {
         while (true) {
-            System.out.print("choice:");
+            viewer.viewPhrase("choice:");
             int number = inputReader.readNextInt();
             if (validator.isValidNumber(numbers, number))
                 return number;
             else
-                System.out.println("Wrong, none of the options have that number.");
+                viewer.viewPhrase("Wrong, none of the options have that number.");
         }
     }
 }

@@ -12,8 +12,7 @@ public class Game {
 
     private GameBoard gameBoard;
     private List<Player> allPlayers = new ArrayList<>();
-    private List<String> characterNames = new ArrayList<>();
-    private List<String> reasons = new ArrayList<>();
+    private List<String> characterNames = Arrays.asList("Duke", "Assassin", "Ambassador", "Captain", "Contessa");
 
     public List<Player> getAllPlayers() {
         return allPlayers;
@@ -23,17 +22,31 @@ public class Game {
         this.allPlayers = allPlayers;
     }
 
+    public List<String> getCharacterNames() {
+        return characterNames;
+    }
+
     public GameBoard getGameBoard() {
         return gameBoard;
     }
 
-    public List<String> getReasons() {
-        return reasons;
+    public List<CoupCharacter> getSet() {
+        List<CoupCharacter> set = new ArrayList<>();
+        for (String characterName : characterNames) {
+            for (int i = 0; i < gameBoard.getCourtDeck().size(); i++) {
+                CoupCharacter currenCharacter = gameBoard.getCourtDeck().get(i);
+                if (currenCharacter.getName().equals(characterName)) {
+                    set.add(currenCharacter);
+                    gameBoard.getCourtDeck().remove(currenCharacter);
+                    break;
+                }
+            }
+        }
+        return set;
     }
 
     public void createGameBoard() {
         gameBoard = new GameBoard();
-        characterNames = Arrays.asList("Duke", "Assassin", "Ambassador", "Captain", "Contessa");
         List<CoupCharacter> characters = new ArrayList<>();
         int number = 0;
 

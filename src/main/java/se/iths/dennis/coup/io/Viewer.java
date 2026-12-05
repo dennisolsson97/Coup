@@ -12,20 +12,12 @@ public class Viewer {
         this.game = game;
     }
 
-    public void viewInstruction(String instruction) {
-        System.out.println(instruction);
+    public void viewPhrase(String phrase) {
+        System.out.println(phrase);
     }
 
     public void viewExpectedInput(String instruction) {
         System.out.print(instruction);
-    }
-
-    public void viewQuestion(String question) {
-        System.out.println(question);
-    }
-
-    public void viewEndPhrase() {
-        System.out.println("Alright see you next time!");
     }
 
     public void viewCharacters(Player p) {
@@ -45,7 +37,6 @@ public class Viewer {
         viewAvailableCharacters(availableCharacters);
         viewAvailableBluffs(availableBluffs);
         System.out.println("=================== Main Menu ==============================================");
-        viewOptions();
     }
 
     private void viewAvailableBluffs(List<String> availableBluffs) {
@@ -71,12 +62,10 @@ public class Viewer {
                     availableCharacters.get(1));
     }
 
-    private void viewOptions() {
-        System.out.println("1.Income");
-        System.out.println("2.Foreign Aid");
-        System.out.println("3.Coup");
-        System.out.println("4.Use your own character");
-        System.out.println("5.Bluff");
+    public void viewOptions(List<String> options) {
+        for (int i = 0; i < options.size(); i++) {
+            System.out.println((i + 1) + "." + options.get(i));
+        }
     }
 
     public void viewResources(Player p) {
@@ -113,15 +102,13 @@ public class Viewer {
         System.out.println("Characters in Court deck: " + game.getGameBoard().getCourtDeck().size());
     }
 
-    public void viewStatements(List<String> statements) {
-        for (int i = 0; i < statements.size(); i++) {
-            System.out.println((i + 1) + "." + statements.get(i));
-        }
-    }
-
     public void clearScreen() {
         for (int i = 0; i < 40; i++) {
             System.out.println();
         }
+    }
+
+    public void viewCharacters(List<CoupCharacter> characters) {
+        characters.forEach(System.out::println);
     }
 }
