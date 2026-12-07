@@ -12,6 +12,7 @@ public class Game {
 
     private GameBoard gameBoard;
     private List<Player> allPlayers = new ArrayList<>();
+    private Player currentPlayer;
     private List<String> characterNames = Arrays.asList("Duke", "Assassin", "Ambassador", "Captain", "Contessa");
 
     public List<Player> getAllPlayers() {
@@ -20,6 +21,10 @@ public class Game {
 
     public void setAllPlayers(List<Player> allPlayers) {
         this.allPlayers = allPlayers;
+    }
+
+    private void setCurrentPlayer(int i) {
+        currentPlayer = allPlayers.get(i);
     }
 
     public List<String> getCharacterNames() {
@@ -61,6 +66,14 @@ public class Game {
         }
 
         gameBoard.setCourtDeck(characters);
+    }
+
+    public void setFirstPlayerAsCurrent() {
+        setCurrentPlayer(0);
+    }
+
+    public boolean isGameOver() {
+        return getRemainingPlayers().size() == 1;
     }
 
     public boolean isIncomeAvailable() {
@@ -145,7 +158,7 @@ public class Game {
         return p.getCharacters().stream().filter(c -> !c.isDead()).collect(Collectors.toList());
     }
 
-    public List<Player> getOpponentsWithCoins(Player p) {
+    public List<Player> getActiveOpponentsWithCoins(Player p) {
         return getActiveOpponents(p).stream().filter(o -> o.getCoins() > 0).collect(Collectors.toList());
     }
 
@@ -181,7 +194,7 @@ public class Game {
                 availableStatements.add(name);
             }
 
-            else if (name.equals("Captain") && getOpponentsWithCoins(p).size() > 0) {
+            else if (name.equals("Captain") && getActiveOpponentsWithCoins(p).size() > 0) {
                 availableStatements.add(name);
             }
 
@@ -260,13 +273,15 @@ public class Game {
 
     }
 
-    public int getNextActivePlayerIndex(int i) {
+    public Player getNextActivePlayer() {
+        int i = allPlayers.indexOf(currentPlayer);
         while (allPlayers.get(i).isOut()) {
             i++;
             if (i == allPlayers.size())
                 i = 0;
         }
-        return i;
+        currentPlayer = allPlayers.get(i);
+        return currentPlayer;
     }
 
     public List<String> getCharacterNames(Player p) {
@@ -279,5 +294,23 @@ public class Game {
 
     public boolean isStealNecessary(Player p) {
         return getRemainingPlayers().size() != 2 || getLivingCharacters(p).size() != 1;
+    }
+
+    public Player getWinner() {
+        return getRemainingPlayers().get(0);
+    }
+
+    public void registerLatestWinner(Player winner) {
+        winner.setLatestWinner(true);
+    }
+
+    public void endTurn() {
+        int indexOfCurrentPlayer = allPlayers.indexOf(currentPlayer);
+        int indexOfNextPlayer;
+        if (indexOfCurrentPlayer == allPlayers.size() - 1)
+            indexOfNextPlayer = 0;
+        else
+            indexOfNextPlayer = indexOfCurrentPlayer + 1;
+        setCurrentPlayer(indexOfNextPlayer);
     }
 }

@@ -116,24 +116,30 @@ public class GameMenu {
     }
 
     private void playGame() {
-        boolean loop = true;
-        while (loop) {
-            for (int i = 0; i < game.getAllPlayers().size(); i++) {
-                Player p = game.getAllPlayers().get(i = game.getNextActivePlayerIndex(i));
+        game.setFirstPlayerAsCurrent();
+        while (true) {
+            Player p = game.getNextActivePlayer();
 
-                if (isGameOver(p)) {
-                    loop = false;
-                    break;
-                }
-
-                else {
-                    startTurn(p);
-                }
-
-                viewer.clearScreen();
+            if (game.isGameOver()) {
+                Player winner = game.getWinner();
+                game.registerLatestWinner(winner);
+                presentWinner(winner);
+                break;
             }
+
+            else
+                startTurn(p);
+
+            game.endTurn();
+            viewer.clearScreen();
+
         }
         startNewGame();
+    }
+
+    private void presentWinner(Player p) {
+        viewer.viewPhrase("The game is over and the winner is " + p.getName());
+        gameContinue();
     }
 
     private void startTurn(Player p) {
@@ -151,16 +157,6 @@ public class GameMenu {
 
         else
             showMainMenu(p);
-    }
-
-    private boolean isGameOver(Player p) {
-        if (game.getRemainingPlayers().size() == 1) {
-            p.setLatestWinner(true);
-            viewer.viewPhrase("The game is over and the winner is " + p.getName());
-            gameContinue();
-            return true;
-        }
-        return false;
     }
 
     private void startNewGame() {
@@ -434,7 +430,7 @@ public class GameMenu {
     }
 
     private Player getOpponentWithCoins(Player p) {
-        List<Player> opponentsWithCoins = game.getOpponentsWithCoins(p);
+        List<Player> opponentsWithCoins = game.getActiveOpponentsWithCoins(p);
 
         if (opponentsWithCoins.size() == 1)
             return opponentsWithCoins.get(0);
@@ -670,7 +666,7 @@ public class GameMenu {
 
     private int readValidNumber(List<Integer> numbers) {
         while (true) {
-            viewer.viewPhrase("choice:");
+            viewer.viewExpectedInput("choice:");
             int number = inputReader.readNextInt();
             if (validator.isValidNumber(numbers, number))
                 return number;
