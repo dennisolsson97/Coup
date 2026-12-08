@@ -97,7 +97,7 @@ public class GameMenu {
             viewer.viewPhrase(p.getName() + " it's your turn to choose one of the five characters. " +
                     "Make sure that your opponent doesn't look at the screen and then press Enter!");
             inputReader.readNextLine();
-            String selectedCharacter = selectCharacter(game.getCharacterNames());
+            String selectedCharacter = selectOption(game.getCharacterNames());
             preparer.dealSelectedCharacterFromSet(p, selectedCharacter);
             viewer.clearScreen();
         }
@@ -156,7 +156,7 @@ public class GameMenu {
         }
 
         else
-            showMainMenu(p);
+            selectAction(p);
     }
 
     private void startNewGame() {
@@ -190,110 +190,67 @@ public class GameMenu {
         }
     }
 
-    private void showMainMenu(Player p) {
-        boolean loop = true;
-        List<String> availableCharacters = game.getAvailableStatements(p, game.getCharacterNames(p));
-        List<String> availableBluffs = game.getAvailableStatements(p, game.getOtherCharacters(p));
+    private void selectAction(Player p) {
+        showMainMenu(p);
+        List<String> availableActions = game.getAvailableActions(p);
+        String selectedAction = selectOption(availableActions);
+        if (game.isGeneralAction(selectedAction))
+            useGeneralAction(p, selectedAction);
+        else
+            useCharacterAction(p, selectedAction);
 
-        while (loop) {
-            viewer.viewInformation(p, availableCharacters, availableBluffs);
-            viewer.viewOptions(Arrays.asList("Income", "Foreign Aid", "Coup", "Use own character", "Bluff"));
-            viewer.viewPhrase("It's your turn " + p.getName() + ", choose one of the above options!");
-            int choice = readValidNumber(1, 5);
+        /*
+         * if (selectedAction.equals("Assassinate") || selectedAction.equals("Steal"))
+         * ;
+         * 
+         * else if (selectedAction.equals("Tax") || selectedAction.equals("Exchange"))
+         * ;
+         */
+    }
 
-            switch (choice) {
-                case 1:
-                    if (game.isIncomeAvailable()) {
-                        game.income(p);
-                        loop = false;
-                    } else {
-                        viewer.viewPhrase("The treasury is empty so you can't do Income!");
-                        gameContinue();
-                        viewer.clearScreen();
-                    }
-                    break;
-
-                case 2:
-                    if (game.isForeignAidAvailable()) {
-                        viewer.clearScreen();
-                        attemptForeignAid(p);
-                        loop = false;
-                    } else {
-                        viewer.viewPhrase("The treasury has less than 2 coins so you can't do Foreign Aid!");
-                        gameContinue();
-                        viewer.clearScreen();
-                    }
-                    break;
-
-                case 3:
-                    if (game.isCoupAvailable(p)) {
-                        viewer.clearScreen();
-                        launchCoup(p);
-                        loop = false;
-                    } else {
-                        viewer.viewPhrase("You need at least 7 coins to launch a Coup!");
-                        gameContinue();
-                        viewer.clearScreen();
-                    }
-                    break;
-
-                case 4:
-                    if (game.isOwnCharacterAvailable(availableCharacters)) {
-                        viewer.clearScreen();
-                        useCharacter(p, getStatement(availableCharacters));
-                        loop = false;
-                    } else {
-                        viewer.viewPhrase("You can't use an own character this turn.");
-                        gameContinue();
-                        viewer.clearScreen();
-                    }
-                    break;
-
-                case 5:
-                    if (game.isBluffAvailable(availableBluffs)) {
-                        viewer.clearScreen();
-                        useCharacter(p, getStatement(availableBluffs));
-                        loop = false;
-                    } else {
-                        viewer.viewPhrase("You can't bluff this turn.");
-                        gameContinue();
-                        viewer.clearScreen();
-                    }
-                    break;
-            }
+    private void useGeneralAction(Player p, String selectedAction) {
+        switch (selectedAction) {
+            case "Income":
+                game.income(p);
+                break;
+            case "Foreign Aid":
+                attemptForeignAid(p);
+                break;
+            case "Coup":
+                launchCoup(p);
+                break;
         }
     }
 
-    private String getStatement(List<String> statements) {
-        if (statements.size() == 1 || statements.size() == 2 &&
-                statements.get(0).equals(statements.get(1)))
-            return statements.get(0);
-        return selectCharacter(statements);
-    }
-
-    private String selectCharacter(List<String> statements) {
-        viewer.viewOptions(statements);
-        viewer.viewPhrase("Choose character by typing the number in front of it!");
-        int choice = readValidNumber(1, statements.size());
-        return statements.get(choice - 1);
-    }
-
-    private void useCharacter(Player p, String statement) {
-        if (statement.equals("Duke"))
+    private void useCharacterAction(Player p, String selectedAction) {
+        if (selectedAction.equals("Tax"))
             claimDuke(p);
 
-        else if (statement.equals("Assassin"))
+        else if (selectedAction.equals("Assassinate"))
             claimAssassin(p);
 
-        else if (statement.equals("Ambassador"))
+        else if (selectedAction.equals("Exchange"))
             claimAmbassador(p);
 
-        else if (statement.equals("Captain"))
+        else if (selectedAction.equals("Steal"))
             claimCaptain(p);
     }
 
+    private void showMainMenu(Player p) {
+        List<String> availableCharacters = game.getAvailableStatements(p, game.getCharacterNames(p));
+        List<String> availableBluffs = game.getAvailableStatements(p, game.getOtherCharacters(p));
+        viewer.viewInformation(p, availableCharacters, availableBluffs);
+    }
+
+    private String selectOption(List<String> options) {
+        viewer.viewOptions(options);
+        viewer.viewPhrase("Choose option by typing the number in front of it!");
+        int choice = readValidNumber(1, options.size());
+        return options.get(choice - 1);
+    }
+
     private void claimAssassin(Player p) {
-        game.assassinate(p);
+        game.payForAssassinate(p);
         Player opponent = getActiveOpponent(p);
         viewer.viewPhrase("Now claim Assassin and that you want to Assassinate " + opponent.getName());
         viewer.viewPhrase("Does anyone challenge your statement? Please be honest, no cheating!");
@@ -413,7 +370,7 @@ public class GameMenu {
         viewer.clearScreen();
         handOverComputer(p, opponent);
         viewer.viewPhrase("Did you claim Ambassador or Captain?");
-        String statement = selectCharacter(Arrays.asList("Ambassador", "Captain"));
+        String statement = selectOption(Arrays.asList("Ambassador", "Captain"));
 
         if (game.verifyStatement(opponent, statement)) {
             viewer.viewPhrase("Let's identify the opponent who challenged you:");

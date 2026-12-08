@@ -36,7 +36,7 @@ public class Viewer {
         System.out.println("======================== Possible Statements ===============================");
         viewAvailableCharacters(availableCharacters);
         viewAvailableBluffs(availableBluffs);
-        System.out.println("=================== Main Menu ==============================================");
+        System.out.println("=================== Your Options ==============================================");
     }
 
     private void viewAvailableBluffs(List<String> availableBluffs) {

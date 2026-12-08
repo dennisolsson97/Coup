@@ -76,7 +76,7 @@ public class Game {
         return getRemainingPlayers().size() == 1;
     }
 
-    public boolean isIncomeAvailable() {
+    private boolean isIncomeAvailable() {
         return gameBoard.getTreasury() > 0;
     }
 
@@ -85,7 +85,7 @@ public class Game {
         gameBoard.removeCoins(1);
     }
 
-    public boolean isForeignAidAvailable() {
+    private boolean isForeignAidAvailable() {
         return gameBoard.getTreasury() >= 2;
     }
 
@@ -98,7 +98,7 @@ public class Game {
         return p.getCoins() >= 10;
     }
 
-    public boolean isCoupAvailable(Player p) {
+    private boolean isCoupAvailable(Player p) {
         return p.getCoins() >= 7;
     }
 
@@ -107,12 +107,8 @@ public class Game {
         gameBoard.addCoins(7);
     }
 
-    public boolean isOwnCharacterAvailable(List<String> ownCharacters) {
-        return ownCharacters.size() > 0;
-    }
-
-    public boolean isBluffAvailable(List<String> otherCharacters) {
-        return otherCharacters.size() > 0;
+    private boolean isTaxAvailable() {
+        return gameBoard.getTreasury() >= 3;
     }
 
     public void tax(Player p) {
@@ -120,9 +116,37 @@ public class Game {
         gameBoard.removeCoins(3);
     }
 
-    public void assassinate(Player p) {
+    private boolean isAssassinateAvailable(Player p) {
+        return p.getCoins() >= 3;
+    }
+
+    public void payForAssassinate(Player p) {
         p.removeCoins(3);
         gameBoard.addCoins(3);
+    }
+
+    private boolean isStealAvailable(Player p) {
+        return getActiveOpponentsWithCoins(p).size() > 0;
+    }
+
+    public void steal(Player stealer, Player victim) {
+        if (victim.getCoins() == 1) {
+            stealer.addCoins(1);
+            victim.removeCoins(1);
+        }
+
+        else {
+            stealer.addCoins(2);
+            victim.removeCoins(2);
+        }
+    }
+
+    public boolean isOwnCharacterAvailable(List<String> ownCharacters) {
+        return ownCharacters.size() > 0;
+    }
+
+    public boolean isBluffAvailable(List<String> otherCharacters) {
+        return otherCharacters.size() > 0;
     }
 
     public List<CoupCharacter> getRandomCharacters(Integer numberOfRandomCharacters) {
@@ -190,15 +214,15 @@ public class Game {
                 availableStatements.add(name);
             }
 
-            else if (name.equals("Duke") && gameBoard.getTreasury() >= 3) {
+            else if (name.equals("Duke") && isTaxAvailable()) {
                 availableStatements.add(name);
             }
 
-            else if (name.equals("Captain") && getActiveOpponentsWithCoins(p).size() > 0) {
+            else if (name.equals("Captain") && isStealAvailable(p)) {
                 availableStatements.add(name);
             }
 
-            else if (name.equals("Assassin") && p.getCoins() >= 3) {
+            else if (name.equals("Assassin") && isAssassinateAvailable(p)) {
                 availableStatements.add(name);
             }
         }
@@ -208,18 +232,6 @@ public class Game {
 
     public List<Player> getRemainingPlayers() {
         return allPlayers.stream().filter(p -> !p.isOut()).collect(Collectors.toList());
-    }
-
-    public void steal(Player stealer, Player victim) {
-        if (victim.getCoins() == 1) {
-            stealer.addCoins(1);
-            victim.removeCoins(1);
-        }
-
-        else {
-            stealer.addCoins(2);
-            victim.removeCoins(2);
-        }
     }
 
     public void rearrangePlayers() {
@@ -312,5 +324,29 @@ public class Game {
         else
             indexOfNextPlayer = indexOfCurrentPlayer + 1;
         setCurrentPlayer(indexOfNextPlayer);
+    }
+
+    public List<String> getAvailableActions(Player p) {
+        List<String> availableActions = new ArrayList<>();
+        if (isIncomeAvailable())
+            availableActions.add("Income");
+        if (isForeignAidAvailable())
+            availableActions.add("Foreign Aid");
+        if (isCoupAvailable(p))
+            availableActions.add("Coup");
+        if (isTaxAvailable())
+            availableActions.add("Tax");
+        if (isAssassinateAvailable(p))
+            availableActions.add("Assassinate");
+        availableActions.add("Exchange");
+        if (isStealAvailable(p))
+            availableActions.add("Steal");
+
+        return availableActions;
+    }
+
+    public boolean isGeneralAction(String selectedAction) {
+        List<String> generalActions = Arrays.asList("Income", "Foreign Aid", "Coup");
+        return generalActions.contains(selectedAction);
     }
 }
