@@ -349,4 +349,8 @@ public class Game {
         List<String> generalActions = Arrays.asList("Income", "Foreign Aid", "Coup");
         return generalActions.contains(selectedAction);
     }
+
+    public boolean hasChoice(List<Player> opponents) {
+        return opponents.size() > 1;
+    }
 }

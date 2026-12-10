@@ -152,7 +152,7 @@ public class GameMenu {
             viewer.viewPhrase("Alright " + p.getName() + " since you have "
                     + p.getCoins() + " coins you " +
                     "have to launch a coup!");
-            launchCoup(p);
+            prepareForCoup(p);
         }
 
         else
@@ -217,7 +217,7 @@ public class GameMenu {
                 attemptForeignAid(p);
                 break;
             case "Coup":
-                launchCoup(p);
+                prepareForCoup(p);
                 break;
         }
     }
@@ -251,7 +251,7 @@ public class GameMenu {
 
     private void claimAssassin(Player p) {
         game.payForAssassinate(p);
-        Player opponent = getActiveOpponent(p);
+        Player opponent = getOpponent(game.getActiveOpponents(p));
         viewer.viewPhrase("Now claim Assassin and that you want to Assassinate " + opponent.getName());
         viewer.viewPhrase("Does anyone challenge your statement? Please be honest, no cheating!");
         boolean isChallenging = answerQuestion();
@@ -265,7 +265,7 @@ public class GameMenu {
     private void challengeAssassin(Player p, Player opponent) {
         if (game.verifyStatement(p, "Assassin")) {
             viewer.viewPhrase("Let's identify the opponent who challenged you:");
-            Player challenger = getActiveOpponent(p);
+            Player challenger = getOpponent(game.getActiveOpponents(p));
             viewer.clearScreen();
 
             if (challenger.equals(opponent)) {
@@ -307,7 +307,7 @@ public class GameMenu {
 
         if (game.verifyStatement(opponent, "Contessa")) {
             viewer.viewPhrase("Let's identify the opponent who challenged you:");
-            Player challenger = getActiveOpponent(opponent);
+            Player challenger = getOpponent(game.getActiveOpponents(opponent));
             gameContinue();
             exposeTrueStatement(opponent, challenger, "Contessa");
         }
@@ -317,7 +317,7 @@ public class GameMenu {
     }
 
     private void claimCaptain(Player p) {
-        Player opponent = getOpponentWithCoins(p);
+        Player opponent = getOpponent(game.getActiveOpponentsWithCoins(p));
         viewer.viewPhrase("Now claim Captain and that you want to steal from " + opponent.getName());
         viewer.viewPhrase("Does anyone challenge your statement? Please be honest, no cheating!");
         boolean isChallenging = answerQuestion();
@@ -331,7 +331,7 @@ public class GameMenu {
     private void challengeCaptain(Player p, Player opponent) {
         if (game.verifyStatement(p, "Captain")) {
             viewer.viewPhrase("Let's identify the opponent who challenged you:");
-            Player challenger = getActiveOpponent(p);
+            Player challenger = getOpponent(game.getActiveOpponents(p));
             viewer.clearScreen();
 
             if (challenger.equals(opponent)) {
@@ -374,7 +374,7 @@ public class GameMenu {
 
         if (game.verifyStatement(opponent, statement)) {
             viewer.viewPhrase("Let's identify the opponent who challenged you:");
-            Player challenger = getActiveOpponent(opponent);
+            Player challenger = getOpponent(game.getActiveOpponents(opponent));
             gameContinue();
             exposeTrueStatement(opponent, challenger, statement);
         }
@@ -384,15 +384,6 @@ public class GameMenu {
                 game.steal(p, opponent);
             exposeBluff(opponent);
         }
-    }
-
-    private Player getOpponentWithCoins(Player p) {
-        List<Player> opponentsWithCoins = game.getActiveOpponentsWithCoins(p);
-
-        if (opponentsWithCoins.size() == 1)
-            return opponentsWithCoins.get(0);
-
-        return selectOpponent(opponentsWithCoins);
     }
 
     private void claimAmbassador(Player p) {
@@ -409,7 +400,7 @@ public class GameMenu {
     private void challengeAmbassador(Player challengedPlayer) {
         if (game.verifyStatement(challengedPlayer, "Ambassador")) {
             viewer.viewPhrase("Let's identify the opponent who challenged you:");
-            Player challenger = getActiveOpponent(challengedPlayer);
+            Player challenger = getOpponent(game.getActiveOpponents(challengedPlayer));
             viewer.clearScreen();
             exposeTrueStatement(challengedPlayer, challenger, "Ambassador");
             if (game.getRemainingPlayers().size() > 1)
@@ -449,7 +440,7 @@ public class GameMenu {
     private void challengeDuke(Player challengedPlayer) {
         if (game.verifyStatement(challengedPlayer, "Duke")) {
             viewer.viewPhrase("Let's identify the opponent who challenged you:");
-            Player challenger = getActiveOpponent(challengedPlayer);
+            Player challenger = getOpponent(game.getActiveOpponents(challengedPlayer));
             viewer.clearScreen();
             exposeTrueStatement(challengedPlayer, challenger, "Duke");
             if (game.getRemainingPlayers().size() > 1)
@@ -477,12 +468,12 @@ public class GameMenu {
 
         if (isChallenging) {
             viewer.viewPhrase("Let's see wich opponent claimed Duke:");
-            Player challengedPlayer = getActiveOpponent(p);
+            Player challengedPlayer = getOpponent(game.getActiveOpponents(p));
             handOverComputer(p, challengedPlayer);
 
             if (game.verifyStatement(challengedPlayer, "Duke")) {
                 viewer.viewPhrase("Let's identify the opponent who challenged you:");
-                Player challenger = getActiveOpponent(challengedPlayer);
+                Player challenger = getOpponent(game.getActiveOpponents(challengedPlayer));
                 viewer.clearScreen();
                 exposeTrueStatement(challengedPlayer, challenger, "Duke");
             }
@@ -542,11 +533,11 @@ public class GameMenu {
         return answer == 1;
     }
 
-    private void launchCoup(Player p) {
-        game.coup(p);
-        Player opponent = getActiveOpponent(p);
+    private void prepareForCoup(Player p) {
+        Player opponent = getOpponent(game.getActiveOpponents(p));
         handOverComputer(p, opponent);
         loseInfluence(opponent, 1);
+        game.coup(p);
     }
 
     private void gameContinue() {
@@ -554,13 +545,11 @@ public class GameMenu {
         inputReader.readNextLine();
     }
 
-    private Player getActiveOpponent(Player p) {
-        List<Player> activeOpponents = game.getActiveOpponents(p);
+    private Player getOpponent(List<Player> opponents) {
+        if (game.hasChoice(opponents))
+            return selectOpponent(opponents);
 
-        if (activeOpponents.size() == 1)
-            return activeOpponents.get(0);
-
-        return selectOpponent(activeOpponents);
+        return opponents.get(0);
     }
 
     private void loseInfluence(Player p, int executions) {
