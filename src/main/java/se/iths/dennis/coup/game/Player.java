@@ -7,7 +7,7 @@ import java.util.List;
 @SessionScope
 public class Player {
 
-    private Integer playerNumber = 0;
+    private int playerNumber;
     private String name;
     private int coins;
     private List<CoupCharacter> characters = new ArrayList<>();
@@ -22,11 +22,11 @@ public class Player {
         this.name = name;
     }
 
-    public Integer getPlayerNumber() {
+    public int getPlayerNumber() {
         return playerNumber;
     }
 
-    public void setPlayerNumber(Integer playerNumber) {
+    public void setPlayerNumber(int playerNumber) {
         this.playerNumber = playerNumber;
     }
 

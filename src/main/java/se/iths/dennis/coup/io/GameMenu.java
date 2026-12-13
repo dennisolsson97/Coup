@@ -121,7 +121,7 @@ public class GameMenu {
             Player p = game.getNextActivePlayer();
 
             if (game.isGameOver()) {
-                Player winner = game.getWinner();
+                Player winner = game.getWinnerOfGame();
                 game.registerLatestWinner(winner);
                 presentWinner(winner);
                 break;
@@ -270,7 +270,9 @@ public class GameMenu {
 
             if (challenger.equals(opponent)) {
                 handOverComputer(p, challenger);
-                loseInfluence(challenger, 2);
+                CoupCharacter sacrifice = getSacrifice(challenger, game.getLivingCharacters(challenger));
+                game.assassinate(challenger, sacrifice, 2);
+                confirmPlayerStatus(challenger);
             }
 
             else {
@@ -280,7 +282,7 @@ public class GameMenu {
         }
 
         else
-            exposeBluff(p);
+            exposeBluff(p, "Assassin");
     }
 
     private void askForContessa(Player p, Player opponent) {
@@ -290,7 +292,9 @@ public class GameMenu {
             attemptAssassinateBlock(p, opponent);
         else {
             handOverComputer(p, opponent);
-            loseInfluence(opponent, 1);
+            CoupCharacter sacrifice = getSacrifice(opponent, game.getLivingCharacters(opponent));
+            game.assassinate(opponent, sacrifice, 1);
+            confirmPlayerStatus(opponent);
         }
     }
 
@@ -312,8 +316,9 @@ public class GameMenu {
             exposeTrueStatement(opponent, challenger, "Contessa");
         }
 
-        else
-            loseInfluence(opponent, 2);
+        else {
+            exposeBluff(opponent, "Contessa");
+        }
     }
 
     private void claimCaptain(Player p) {
@@ -347,7 +352,7 @@ public class GameMenu {
         }
 
         else
-            exposeBluff(p);
+            exposeBluff(p, "Captain");
     }
 
     private void askForStealBlock(Player p, Player opponent) {
@@ -382,7 +387,7 @@ public class GameMenu {
         else {
             if (game.isStealNecessary(opponent))
                 game.steal(p, opponent);
-            exposeBluff(opponent);
+            exposeBluff(opponent, statement);
         }
     }
 
@@ -408,7 +413,7 @@ public class GameMenu {
         }
 
         else
-            exposeBluff(challengedPlayer);
+            exposeBluff(challengedPlayer, "Ambassador");
     }
 
     private void exchange(Player p) {
@@ -448,7 +453,7 @@ public class GameMenu {
         }
 
         else
-            exposeBluff(challengedPlayer);
+            exposeBluff(challengedPlayer, "Duke");
     }
 
     private void attemptForeignAid(Player p) {
@@ -479,7 +484,7 @@ public class GameMenu {
             }
 
             else {
-                exposeBluff(challengedPlayer);
+                exposeBluff(challengedPlayer, "Duke");
                 if (game.getRemainingPlayers().size() > 1)
                     game.foreignAid(p);
             }
@@ -491,7 +496,9 @@ public class GameMenu {
         viewer.viewPhrase("Well, " + challengedPlayer.getName() + " actually had " +
                 statement + " so you will now lose influence!");
         gameContinue();
-        loseInfluence(challenger, 1);
+        CoupCharacter sacrifice = getSacrifice(challenger, game.getLivingCharacters(challenger));
+        game.loseInfluence(challenger, sacrifice);
+        confirmPlayerStatus(challenger);
         viewer.clearScreen();
 
         if (game.getRemainingPlayers().size() > 1) {
@@ -500,11 +507,18 @@ public class GameMenu {
         }
     }
 
-    private void exposeBluff(Player challengedPlayer) {
-        viewer.viewPhrase("Well since you were bluffing " + challengedPlayer.getName() +
+    private void exposeBluff(Player challengedPlayer, String statement) {
+        viewer.viewPhrase("Well since you were bluffing when you claimed to have " + statement +
                 ", you will now lose influence");
         gameContinue();
-        loseInfluence(challengedPlayer, 1);
+        CoupCharacter sacrifice = getSacrifice(challengedPlayer, game.getLivingCharacters(challengedPlayer));
+        if (statement.equals("Contessa"))
+            game.assassinate(challengedPlayer, sacrifice, 2);
+
+        else
+            game.loseInfluence(challengedPlayer, sacrifice);
+
+        confirmPlayerStatus(challengedPlayer);
     }
 
     private void switchCharacters(Player challengedPlayer, String statement) {
@@ -534,10 +548,11 @@ public class GameMenu {
     }
 
     private void prepareForCoup(Player p) {
-        Player opponent = getOpponent(game.getActiveOpponents(p));
-        handOverComputer(p, opponent);
-        loseInfluence(opponent, 1);
-        game.coup(p);
+        Player victim = getOpponent(game.getActiveOpponents(p));
+        handOverComputer(p, victim);
+        CoupCharacter sacrifice = getSacrifice(victim, game.getLivingCharacters(victim));
+        game.coup(p, victim, sacrifice);
+        confirmPlayerStatus(victim);
     }
 
     private void gameContinue() {
@@ -552,37 +567,24 @@ public class GameMenu {
         return opponents.get(0);
     }
 
-    private void loseInfluence(Player p, int executions) {
-        if (executions == 1) {
-            List<CoupCharacter> livingCharacters = game.getLivingCharacters(p);
-
-            if (livingCharacters.size() == 1 || (livingCharacters.size() == 2 &&
-                    livingCharacters.get(0).getName().equals(livingCharacters.get(1).getName()))) {
-                game.executeCharacter(p, livingCharacters.get(0));
-            }
-
-            else
-                selectSacrifice(p, livingCharacters);
-        }
-
-        else
-            game.executeEveryCharacter(p);
-
-        if (game.getLivingCharacters(p).isEmpty()) {
-            p.setOut(true);
-            game.getGameBoard().addCoins(p.getCoins());
-            p.removeCoins(p.getCoins());
+    private void confirmPlayerStatus(Player p) {
+        if (game.getLivingCharacters(p).size() == 1) {
+            viewer.viewPhrase("You have lost one of your characters "
+                    + p.getName() + ", but you still have one remaining.");
+        } else {
             viewer.viewPhrase("You have lost both your characters " + p.getName()
                     + " and are now out of the game!");
-            gameContinue();
         }
+        gameContinue();
     }
 
-    private void selectSacrifice(Player p, List<CoupCharacter> livingCharacters) {
-        viewer.viewPhrase("Since you got 2 different characters that are alive you can choose wich one of them " +
-                "you want to sacrifice.");
-        CoupCharacter selectedCharacter = selectCharacters(1, livingCharacters).get(0);
-        game.executeCharacter(p, selectedCharacter);
+    private CoupCharacter getSacrifice(Player p, List<CoupCharacter> livingCharacters) {
+        if (game.hasChoice(p)) {
+            viewer.viewPhrase("Since you got 2 different characters that are alive you can choose wich one of them " +
+                    "you want to sacrifice.");
+            return selectCharacters(1, livingCharacters).get(0);
+        }
+        return livingCharacters.get(0);
     }
 
     private Player selectOpponent(List<Player> selectableOpponents) {

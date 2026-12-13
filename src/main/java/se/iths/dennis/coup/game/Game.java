@@ -102,9 +102,10 @@ public class Game {
         return p.getCoins() >= 7;
     }
 
-    public void coup(Player p) {
+    public void coup(Player p, Player victim, CoupCharacter sacrifice) {
         p.removeCoins(7);
         gameBoard.addCoins(7);
+        loseInfluence(victim, sacrifice);
     }
 
     private boolean isTaxAvailable() {
@@ -123,6 +124,13 @@ public class Game {
     public void payForAssassinate(Player p) {
         p.removeCoins(3);
         gameBoard.addCoins(3);
+    }
+
+    public void assassinate(Player victim, CoupCharacter sacrifice, int assassinations) {
+        if (assassinations == 1)
+            loseInfluence(victim, sacrifice);
+        else
+            loseAllInfluence(victim);
     }
 
     private boolean isStealAvailable(Player p) {
@@ -169,8 +177,25 @@ public class Game {
         return allPlayers.stream().filter(o -> !o.equals(p)).collect(Collectors.toList());
     }
 
-    public void executeCharacter(Player p, CoupCharacter characterToExecute) {
-        getLivingCharacters(p).stream().filter(c -> c.equals(characterToExecute)).forEach(c -> c.setDead(true));
+    public void loseInfluence(Player p, CoupCharacter sacrifice) {
+        //CoupCharacter sacrifice = p.getSacrifice();
+        getLivingCharacters(p)
+                .stream()
+                .filter(c -> c.equals(sacrifice))
+                .forEach(c -> c.setDead(true));
+        if (getLivingCharacters(p).isEmpty())
+            eliminatePlayer(p);
+    }
+
+    private void loseAllInfluence(Player p) {
+        getLivingCharacters(p).forEach(c -> c.setDead(true));
+        eliminatePlayer(p);
+    }
+
+    private void eliminatePlayer(Player p) {
+        p.setOut(true);
+        gameBoard.addCoins(p.getCoins());
+        p.removeCoins(p.getCoins());
     }
 
     public boolean verifyStatement(Player p, String statement) {
@@ -297,18 +322,18 @@ public class Game {
     }
 
     public List<String> getCharacterNames(Player p) {
-        return getLivingCharacters(p).stream().map(c -> c.getName()).distinct().collect(Collectors.toList());
-    }
-
-    public void executeEveryCharacter(Player p) {
-        getLivingCharacters(p).forEach(c -> c.setDead(true));
+        return getLivingCharacters(p)
+                .stream()
+                .map(c -> c.getName())
+                .distinct()
+                .collect(Collectors.toList());
     }
 
     public boolean isStealNecessary(Player p) {
         return getRemainingPlayers().size() != 2 || getLivingCharacters(p).size() != 1;
     }
 
-    public Player getWinner() {
+    public Player getWinnerOfGame() {
         return getRemainingPlayers().get(0);
     }
 
@@ -352,5 +377,9 @@ public class Game {
 
     public boolean hasChoice(List<Player> opponents) {
         return opponents.size() > 1;
+    }
+
+    public boolean hasChoice(Player p) {
+        return getCharacterNames(p).size() > 1;
     }
 }
