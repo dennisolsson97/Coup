@@ -152,7 +152,7 @@ public class GameMenu {
             viewer.viewPhrase("Alright " + p.getName() + " since you have "
                     + p.getCoins() + " coins you " +
                     "have to launch a coup!");
-            prepareForCoup(p);
+            prepareCoup(p);
         }
 
         else
@@ -217,7 +217,7 @@ public class GameMenu {
                 attemptForeignAid(p);
                 break;
             case "Coup":
-                prepareForCoup(p);
+                prepareCoup(p);
                 break;
         }
     }
@@ -251,33 +251,32 @@ public class GameMenu {
 
     private void claimAssassin(Player p) {
         game.payForAssassinate(p);
-        Player opponent = getOpponent(game.getActiveOpponents(p));
-        viewer.viewPhrase("Now claim Assassin and that you want to Assassinate " + opponent.getName());
+        Player victim = getOpponent(game.getActiveOpponents(p));
+        viewer.viewPhrase("Now claim Assassin and that you want to Assassinate " + victim.getName());
         viewer.viewPhrase("Does anyone challenge your statement? Please be honest, no cheating!");
         boolean isChallenging = answerQuestion();
 
         if (isChallenging)
-            challengeAssassin(p, opponent);
+            challengeAssassin(p, victim);
         else
-            askForContessa(p, opponent);
+            askForContessa(p, victim);
     }
 
-    private void challengeAssassin(Player p, Player opponent) {
+    private void challengeAssassin(Player p, Player victim) {
         if (game.verifyStatement(p, "Assassin")) {
-            viewer.viewPhrase("Let's identify the opponent who challenged you:");
-            Player challenger = getOpponent(game.getActiveOpponents(p));
+            Player challenger = getChallenger(p);
             viewer.clearScreen();
+            boolean isThirdPlayerInvolved = game.isThirdPlayerInvolved(victim, challenger);
+            int assassinations = game.getAssassinations(isThirdPlayerInvolved);
 
-            if (challenger.equals(opponent)) {
-                handOverComputer(p, challenger);
-                CoupCharacter sacrifice = getSacrifice(challenger, game.getLivingCharacters(challenger));
-                game.assassinate(challenger, sacrifice, 2);
-                confirmPlayerStatus(challenger);
+            if (assassinations > 0) {
+                handOverComputer(p, victim);
+                prepareAssassinate(victim, assassinations);
             }
 
             else {
                 exposeTrueStatement(p, challenger, "Assassin");
-                askForContessa(p, opponent);
+                askForContessa(p, victim);
             }
         }
 
@@ -285,40 +284,47 @@ public class GameMenu {
             exposeBluff(p, "Assassin");
     }
 
-    private void askForContessa(Player p, Player opponent) {
-        viewer.viewPhrase("Does " + opponent.getName() + " claim Contessa to block the assassinate?");
+    private void askForContessa(Player p, Player victim) {
+        boolean isChallenged = false;
+        viewer.viewPhrase("Does " + victim.getName() + " claim Contessa to block the assassinate?");
         boolean isClaimingContessa = answerQuestion();
-        if (isClaimingContessa)
-            attemptAssassinateBlock(p, opponent);
-        else {
-            handOverComputer(p, opponent);
-            CoupCharacter sacrifice = getSacrifice(opponent, game.getLivingCharacters(opponent));
-            game.assassinate(opponent, sacrifice, 1);
-            confirmPlayerStatus(opponent);
+
+        if (isClaimingContessa) {
+            viewer.viewPhrase("Does anyone challenge the statement of " + victim.getName() + "?");
+            isChallenged = answerQuestion();
         }
-    }
 
-    private void attemptAssassinateBlock(Player p, Player opponent) {
-        viewer.viewPhrase("Does anyone challenge the statement of " + opponent.getName() + "?");
-        boolean isChallenging = answerQuestion();
-        if (isChallenging)
-            challengeContessa(p, opponent);
-    }
-
-    private void challengeContessa(Player p, Player opponent) {
+        int assassinations = game.getAssassinations(isClaimingContessa, isChallenged, victim);
         viewer.clearScreen();
-        handOverComputer(p, opponent);
 
-        if (game.verifyStatement(opponent, "Contessa")) {
-            viewer.viewPhrase("Let's identify the opponent who challenged you:");
-            Player challenger = getOpponent(game.getActiveOpponents(opponent));
+        if (assassinations > 0) {
+            handOverComputer(p, victim);
+            prepareAssassinate(victim, assassinations);
+            return;
+        }
+
+        if (assassinations == 0 && isChallenged) {
+            handOverComputer(p, victim);
+            Player challenger = getChallenger(victim);
             gameContinue();
-            exposeTrueStatement(opponent, challenger, "Contessa");
+            exposeTrueStatement(victim, challenger, "Contessa");
         }
+    }
 
-        else {
-            exposeBluff(opponent, "Contessa");
-        }
+    private void prepareAssassinate(Player victim, int assassinations) {
+        CoupCharacter sacrifice;
+        if (game.isSacrificeNecessary(assassinations))
+            sacrifice = getSacrifice(victim, game.getLivingCharacters(victim));
+        else
+            sacrifice = null;
+        game.assassinate(victim, sacrifice, assassinations);
+        confirmPlayerStatus(victim);
+    }
+
+    private Player getChallenger(Player challengedPlayer) {
+        viewer.viewPhrase("Let's identify the opponent who challenged you:");
+        Player challenger = getOpponent(game.getActiveOpponents(challengedPlayer));
+        return challenger;
     }
 
     private void claimCaptain(Player p) {
@@ -404,8 +410,7 @@ public class GameMenu {
 
     private void challengeAmbassador(Player challengedPlayer) {
         if (game.verifyStatement(challengedPlayer, "Ambassador")) {
-            viewer.viewPhrase("Let's identify the opponent who challenged you:");
-            Player challenger = getOpponent(game.getActiveOpponents(challengedPlayer));
+            Player challenger = getChallenger(challengedPlayer);
             viewer.clearScreen();
             exposeTrueStatement(challengedPlayer, challenger, "Ambassador");
             if (game.getRemainingPlayers().size() > 1)
@@ -444,8 +449,7 @@ public class GameMenu {
 
     private void challengeDuke(Player challengedPlayer) {
         if (game.verifyStatement(challengedPlayer, "Duke")) {
-            viewer.viewPhrase("Let's identify the opponent who challenged you:");
-            Player challenger = getOpponent(game.getActiveOpponents(challengedPlayer));
+            Player challenger = getChallenger(challengedPlayer);
             viewer.clearScreen();
             exposeTrueStatement(challengedPlayer, challenger, "Duke");
             if (game.getRemainingPlayers().size() > 1)
@@ -477,8 +481,7 @@ public class GameMenu {
             handOverComputer(p, challengedPlayer);
 
             if (game.verifyStatement(challengedPlayer, "Duke")) {
-                viewer.viewPhrase("Let's identify the opponent who challenged you:");
-                Player challenger = getOpponent(game.getActiveOpponents(challengedPlayer));
+                Player challenger = getChallenger(challengedPlayer);
                 viewer.clearScreen();
                 exposeTrueStatement(challengedPlayer, challenger, "Duke");
             }
@@ -547,7 +550,7 @@ public class GameMenu {
         return answer == 1;
     }
 
-    private void prepareForCoup(Player p) {
+    private void prepareCoup(Player p) {
         Player victim = getOpponent(game.getActiveOpponents(p));
         handOverComputer(p, victim);
         CoupCharacter sacrifice = getSacrifice(victim, game.getLivingCharacters(victim));

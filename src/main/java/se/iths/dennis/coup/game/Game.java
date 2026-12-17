@@ -157,7 +157,7 @@ public class Game {
         return otherCharacters.size() > 0;
     }
 
-    public List<CoupCharacter> getRandomCharacters(Integer numberOfRandomCharacters) {
+    public List<CoupCharacter> getRandomCharacters(int numberOfRandomCharacters) {
         List<CoupCharacter> randomCharacters = new ArrayList<>();
 
         while (randomCharacters.size() < numberOfRandomCharacters) {
@@ -178,7 +178,7 @@ public class Game {
     }
 
     public void loseInfluence(Player p, CoupCharacter sacrifice) {
-        //CoupCharacter sacrifice = p.getSacrifice();
+        // CoupCharacter sacrifice = p.getSacrifice();
         getLivingCharacters(p)
                 .stream()
                 .filter(c -> c.equals(sacrifice))
@@ -381,5 +381,29 @@ public class Game {
 
     public boolean hasChoice(Player p) {
         return getCharacterNames(p).size() > 1;
+    }
+
+    public boolean isThirdPlayerInvolved(Player victim, Player challenger) {
+        return !victim.equals(challenger);
+    }
+
+    public int getAssassinations(boolean isThirdPlayerInvolved) {
+        if (isThirdPlayerInvolved)
+            return 0;
+        return 2;
+    }
+
+    public boolean isSacrificeNecessary(int assassinations) {
+        return assassinations == 1;
+    }
+
+    public int getAssassinations(boolean isClaimingContessa, boolean isChallenged, Player victim) {
+        if (!isClaimingContessa)
+            return 1;
+
+        if (isChallenged && !verifyStatement(victim, "Contessa"))
+            return 2;
+
+        return 0;
     }
 }
